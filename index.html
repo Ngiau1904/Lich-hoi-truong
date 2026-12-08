@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Lịch Phòng Họp">
+    <title>Lịch Sử Dụng Hội Trường &amp; Phòng Họp</title>
+    <!-- Biểu tượng tab trình duyệt (SVG nội tuyến) -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f172a'/%3E%3Crect x='14' y='18' width='36' height='32' rx='6' fill='none' stroke='%23ffffff' stroke-width='4'/%3E%3Cline x1='14' y1='28' x2='50' y2='28' stroke='%23ffffff' stroke-width='4'/%3E%3Cline x1='24' y1='12' x2='24' y2='22' stroke='%23ffffff' stroke-width='4' stroke-linecap='round'/%3E%3Cline x1='40' y1='12' x2='40' y2='22' stroke='%23ffffff' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+    <!-- Font Be Vietnam Pro sắc nét cho tiếng Việt -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Be Vietnam Pro"', 'system-ui', '-apple-system', 'sans-serif'],
+                    },
+                    colors: {
+                        surface: '#F8FAFC',
+                        card: '#FFFFFF',
+                        borderSubtle: '#E2E8F0',
+                        brand: '#1E4B7A',
+                    },
+                    boxShadow: {
+                        'soft': '0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.02)',
+                        'card': '0 4px 16px -2px rgba(15, 23, 42, 0.06), 0 2px 6px -2px rgba(15, 23, 42, 0.03)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F8FAFC;
+            color: #0F172A;
+            -webkit-font-smoothing: antialiased;
+        }
+        @keyframes fadeInScale {
+            from { opacity: 0; transform: scale(0.97) translateY(4px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-modal {
+            animation: fadeInScale 0.18s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="font-sans min-h-screen flex flex-col">
+
+    <!-- HEADER DÍNH TRÊN CÙNG (STICKY) -->
+    <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-slate-200/80">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Bên trái: Biểu tượng + Tiêu đề + Thời gian cập nhật -->
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-soft shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <rect x="3" y="4" width="18" height="18" rx="3" ry="3"></rect>
+                        <line x1="16" y1="2" x2="16" y2="6"></line>
+                        <line x1="8" y1="2" x2="8" y2="6"></line>
+                        <line x1="3" y1="10" x2="21" y2="10"></line>
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight truncate">
+                        Lịch Sử Dụng Hội Trường &amp; Phòng Họp
+                    </h1>
+                    <p id="lastUpdatedText" class="text-[11px] text-slate-500 mt-0.5 truncate">
+                        Đang tải dữ liệu...
+                    </p>
+                </div>
+            </div>
+
+            <!-- Bên phải: Hôm nay | Theo ngày / Tổng quan tuần | Làm mới -->
+            <div class="flex items-center gap-2 flex-wrap">
+                <button id="btnToday" type="button" class="px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl transition cursor-pointer">
+                    Hôm nay
+                </button>
+
+                <div class="inline-flex p-0.5 bg-slate-100 rounded-xl border border-slate-200/70">
+                    <button id="viewDayBtn" type="button" class="px-3 py-1 text-xs sm:text-sm font-medium rounded-lg transition cursor-pointer bg-white text-slate-900 shadow-soft">
+                        Theo ngày
+                    </button>
+                    <button id="viewWeekBtn" type="button" class="px-3 py-1 text-xs sm:text-sm font-medium rounded-lg transition cursor-pointer text-slate-600 hover:text-slate-900">
+                        Tổng quan tuần
+                    </button>
+                </div>
+
+                <button id="btnRefresh" type="button" title="Làm mới dữ liệu" class="p-2 text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl transition cursor-pointer">
+                    <svg id="refreshIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- NỘI DUNG CHÍNH -->
+    <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6 flex-1 space-y-4">
+
+        <!-- THANH ĐIỀU HƯỚNG TUẦN & DẢI 7 NGÀY -->
+        <section class="bg-white rounded-2xl border border-slate-200/80 shadow-soft p-3.5 sm:p-4">
+            <div class="flex items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-1.5 sm:gap-2">
+                    <button id="btnPrevWeek" type="button" class="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition cursor-pointer" title="Tuần trước">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path>
+                        </svg>
+                    </button>
+                    <span id="weekRangeLabel" class="text-sm font-semibold text-slate-800 tracking-tight">
+                        Tuần --/-- - --/--/----
+                    </span>
+                    <button id="btnNextWeek" type="button" class="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition cursor-pointer" title="Tuần sau">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path>
+                        </svg>
+                    </button>
+                </div>
+                <span id="selectedDateFullLabel" class="text-xs font-medium text-slate-500 hidden sm:inline">
+                    --
+                </span>
+            </div>
+
+            <!-- 7 ngày trong tuần (T2 -> CN) -->
+            <div id="weekDaysStrip" class="grid grid-cols-7 gap-1.5 sm:gap-2.5">
+                <!-- Render bằng JS -->
+            </div>
+        </section>
+
+        <!-- THANH TÌM KIẾM & BỘ LỌC PHÒNG HỌP DÙNG CHUNG -->
+        <section class="bg-white rounded-2xl border border-slate-200/80 shadow-soft p-4 space-y-3">
+            <!-- Ô tìm kiếm -->
+            <div class="relative w-full md:max-w-md">
+                <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <path d="M21 21l-4.35-4.35"></path>
+                </svg>
+                <input id="searchInput" type="search" placeholder="Tìm nội dung cuộc họp, tên phòng..." class="w-full pl-9 pr-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:bg-white focus:border-slate-400 transition">
+            </div>
+
+            <!-- Bộ lọc phòng dạng viên thuốc tự xuống dòng (không bao giờ bị cắt) -->
+            <div id="roomFilterPills" class="flex flex-wrap gap-1.5">
+                <!-- Render bằng JS -->
+            </div>
+        </section>
+
+        <!-- KHUNG TRẠNG THÁI ĐANG TẢI / LỖI -->
+        <section id="statusContainer" class="hidden"></section>
+
+        <!-- CHẾ ĐỘ XEM 1: THEO NGÀY -->
+        <section id="dayViewContainer" class="space-y-5">
+            <div id="dayTimelineContainer" class="space-y-5">
+                <!-- Render bằng JS -->
+            </div>
+        </section>
+
+        <!-- CHẾ ĐỘ XEM 2: TỔNG QUAN TUẦN -->
+        <section id="weekViewContainer" class="hidden space-y-4">
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-soft p-4">
+                <div class="mb-4">
+                    <h2 class="text-sm font-bold text-slate-900">Lưới lịch cả tuần</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Bấm vào bất kỳ thẻ lịch nào để xem đầy đủ nội dung cuộc họp</p>
+                </div>
+
+                <!-- Lưới 7 cột (cuộn ngang mượt trên màn hình nhỏ) -->
+                <div class="overflow-x-auto pb-2">
+                    <div id="weekGrid" class="grid grid-cols-7 gap-2.5 min-w-[920px]">
+                        <!-- Render bằng JS -->
+                    </div>
+                </div>
+
+                <!-- Chú thích 4 màu -->
+                <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] text-slate-500">
+                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>Lịch cơ quan / PDF</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>Đăng ký riêng</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>Sát giờ (&le; 60p)</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-red-600"></span>Trùng phòng</span>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER NHẸ -->
+    <footer class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-4 text-center text-[11px] text-slate-400">
+        Lịch Sử Dụng Hội Trường &amp; Phòng Họp — Giao diện tra cứu dành cho cán bộ, nhân viên.
+    </footer>
+
+    <!-- MODAL XEM CHI TIẾT LỊCH (CHỈ ĐỌC) -->
+    <div id="detailModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-card max-w-md w-full p-5 animate-modal">
+            <div class="flex items-start justify-between gap-3 mb-3">
+                <div id="detailBadges" class="flex items-center gap-2 flex-wrap"></div>
+                <button id="closeDetailModalIcon" type="button" class="p-1 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 cursor-pointer" aria-label="Đóng">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <h3 id="detailTitle" class="text-base font-bold text-slate-900 leading-snug"></h3>
+            <div class="mt-3 space-y-2 text-xs text-slate-600 bg-slate-50 rounded-xl p-3 border border-slate-100">
+                <div class="flex items-center justify-between gap-3">
+                    <span class="text-slate-400 shrink-0">Thời gian</span>
+                    <span id="detailTime" class="font-semibold text-slate-800 text-right"></span>
+                </div>
+                <div class="flex items-center justify-between gap-3">
+                    <span class="text-slate-400 shrink-0">Phòng họp</span>
+                    <span id="detailRoom" class="font-semibold text-slate-800 text-right"></span>
+                </div>
+                <div class="flex items-center justify-between gap-3">
+                    <span class="text-slate-400 shrink-0">Nguồn lịch</span>
+                    <span id="detailSource" class="font-semibold text-slate-800 text-right"></span>
+                </div>
+            </div>
+            <div id="detailAlertBox" class="hidden mt-3 rounded-xl p-2.5 text-xs font-medium"></div>
+            <div class="mt-4 flex items-center justify-end">
+                <button id="closeDetailModalBtn" type="button" class="px-4 py-2 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-xl transition cursor-pointer">
+                    Đóng
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // CẤU HÌNH KẾT NỐI GOOGLE SHEETS TRỰC TIẾP (KHÔNG CẦN APPS SCRIPT)
+        // =========================================================================
+        // Hướng dẫn trước khi đẩy tệp index.html này lên GitHub Pages:
+        // 1. Mở file Google Sheets "Lịch sử dụng Hội trường & Phòng họp Tuần"
+        //    -> Bấm nút "Chia sẻ" -> Chọn "Bất kỳ ai có đường liên kết" -> "Người xem".
+        // 2. Dán nguyên đường link file đó vào giữa hai dấu nháy đơn bên dưới:
+        //    Ví dụ: const SHEET_URL = 'https://docs.google.com/spreadsheets/d/1MdJ-t3.../edit';
+        // 3. Nếu để trống (''), trang web sẽ hiển thị bộ dữ liệu mẫu để xem thử.
+        const SHEET_URL = '';
+
+        // ==========================================
+        // 1. CẤU HÌNH PHÒNG MẶC ĐỊNH & DỮ LIỆU MẪU
+        // ==========================================
+        const DEFAULT_STAFF_ROOMS = [
+            { code: 'HT1',  name: 'Hội trường 1' },
+            { code: 'HT2',  name: 'Hội trường 2' },
+            { code: 'PHA',  name: 'Phòng họp A' },
+            { code: 'PHB',  name: 'Phòng họp B' },
+            { code: 'PTCD', name: 'Phòng tiếp công dân' }
+        ];
+
+        const SOURCE_STYLES = {
+            AGENCY: { label: 'Lịch cơ quan', badgeBg: 'bg-blue-50', badgeText: 'text-blue-700', border: 'border-blue-200/80', roomBg: 'bg-blue-600 text-white' },
+            PDF:    { label: 'PDF', badgeBg: 'bg-blue-50', badgeText: 'text-blue-700', border: 'border-blue-200/80', roomBg: 'bg-blue-600 text-white' },
+            OWN:    { label: 'Đăng ký riêng', badgeBg: 'bg-emerald-50', badgeText: 'text-emerald-700', border: 'border-emerald-200/80', roomBg: 'bg-emerald-600 text-white' }
+        };
+
+        // Dữ liệu minh họa thực tế tuần 07/12/2026 - 13/12/2026 (dùng khi SHEET_URL đang trống)
+        const SAMPLE_EVENTS = [
+            // Thứ Hai 07/12/2026
+            { id: 's1', date: '2026-12-07', time: '08:00', room: 'PHA',  source: 'AGENCY', title: 'Họp Thường trực UBND xã đầu tuần' },
+            { id: 's2', date: '2026-12-07', time: '14:00', room: 'PTCD', source: 'AGENCY', title: 'Tiếp công dân định kỳ tháng 12' },
+            { id: 's3', date: '2026-12-07', time: '14:00', room: 'PHB',  source: 'AGENCY', title: 'Nghe Phòng Kinh tế báo cáo công tác quản lý nhà nước về đất đai, xây dựng năm 2026' },
+
+            // Thứ Ba 08/12/2026
+            { id: 's4', date: '2026-12-08', time: '09:00', room: 'PHA',  source: 'AGENCY', title: 'Kiểm tra tiến độ chuẩn bị các nội dung trình HĐND xã kỳ họp cuối năm 2026' },
+            { id: 's5', date: '2026-12-08', time: '09:30', room: 'HT1',  source: 'OWN',    title: 'Về việc tham dự buổi Họp trao đổi về việc tổ chức kiểm tra Học kỳ 1 theo đề kiểm tra chung của Sở GD&ĐT năm học 2026 - 2027' },
+            { id: 's6', date: '2026-12-08', time: '14:00', room: 'HT2',  source: 'PDF',    title: 'Thông qua dự thảo Kế hoạch tổ chức Hội Xuân 2027; nghe báo cáo về dự trù kinh phí chăm lo Tết' },
+            { id: 's7', date: '2026-12-08', time: '14:00', room: 'PHB',  source: 'AGENCY', title: 'Nghe báo cáo, đề xuất giải quyết đơn lĩnh vực phụ trách' },
+
+            // Thứ Tư 09/12/2026 (Cụm 3 lịch sát giờ tại PTCD: 08:00, 09:00, 10:00)
+            { id: 's8',  date: '2026-12-09', time: '07:30', room: 'HT2',  source: 'OWN',    title: 'Về thông tin truyền thông về đảm bảo an toàn thực phẩm của Sở An toàn thực phẩm năm 2026' },
+            { id: 's9',  date: '2026-12-09', time: '08:00', room: 'HT1',  source: 'PDF',    title: 'Đ/c Phạm Văn Lũy: Dự Hội nghị hướng dẫn vận hành hệ thống giám sát ma túy của Thành phố' },
+            { id: 's10', date: '2026-12-09', time: '08:00', room: 'PTCD', source: 'AGENCY', title: 'Đối thoại giải quyết khiếu nại của bà Trương Thị Kim Thu, hộ dân bị ảnh hưởng dự án cầu đường Bình Tiên' },
+            { id: 's11', date: '2026-12-09', time: '09:00', room: 'PTCD', source: 'AGENCY', title: 'Hòa giải tranh chấp đất đai của bà Huỳnh Thị Mỹ Dung với ông Nguyễn Hồng Sơn, ấp 1' },
+            { id: 's12', date: '2026-12-09', time: '10:00', room: 'PTCD', source: 'AGENCY', title: 'Hòa giải tranh chấp đất đai của ông Chiêu Văn Chum với ông Phan Văn Có, ấp 4' },
+
+            // Thứ Năm 10/12/2026
+            { id: 's13', date: '2026-12-10', time: '08:00', room: 'PHB',  source: 'OWN',    title: 'Họp giao ban Văn phòng HĐND và UBND' },
+            { id: 's14', date: '2026-12-10', time: '14:00', room: 'HT2',  source: 'PDF',    title: 'Đ/c Phạm Văn Lũy: Dự Hội nghị ra nghị quyết lãnh đạo thực hiện nhiệm vụ quân sự - quốc phòng năm 2027' },
+
+            // Thứ Sáu 11/12/2026
+            { id: 's15', date: '2026-12-11', time: '07:30', room: 'HT2',  source: 'OWN',    title: 'Về thông tin truyền thông về đảm bảo an toàn thực phẩm của Sở An toàn thực phẩm năm 2026' },
+            { id: 's16', date: '2026-12-11', time: '08:00', room: 'HT1',  source: 'AGENCY', title: 'Dự Hội nghị tổng kết nhiệm vụ Quân sự quốc phòng năm 2026 và phương hướng năm 2027' }
+        ];
+
+        // ==========================================
+        // 2. TIỆN ÍCH NGÀY GIỜ (MÚI GIỜ VIỆT NAM)
+        // ==========================================
+        function getVietnamTodayIso() {
+            try {
+                const parts = new Intl.DateTimeFormat('en-CA', {
+                    timeZone: 'Asia/Ho_Chi_Minh',
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit'
+                }).formatToParts(new Date());
+                const y = parts.find(p => p.type === 'year').value;
+                const m = parts.find(p => p.type === 'month').value;
+                const d = parts.find(p => p.type === 'day').value;
+                return `${y}-${m}-${d}`;
+            } catch (_) {
+                const now = new Date();
+                return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+            }
+        }
+
+        function getCurrentTimeLabel() {
+            try {
+                return new Intl.DateTimeFormat('vi-VN', {
+                    timeZone: 'Asia/Ho_Chi_Minh',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric'
+                }).format(new Date());
+            } catch (_) {
+                const d = new Date();
+                return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+            }
+        }
+
+        function addDays(isoDate, n) {
+            const d = new Date(isoDate + 'T00:00:00Z');
+            d.setUTCDate(d.getUTCDate() + n);
+            return d.toISOString().slice(0, 10);
+        }
+
+        function getMonday(isoDate) {
+            const d = new Date(isoDate + 'T00:00:00Z');
+            const diff = (d.getUTCDay() + 6) % 7;
+            return addDays(isoDate, -diff);
+        }
+
+        function formatDDMM(isoDate) {
+            const [, m, d] = isoDate.split('-');
+            return `${d}/${m}`;
+        }
+
+        function formatDDMMYYYY(isoDate) {
+            const [y, m, d] = isoDate.split('-');
+            return `${d}/${m}/${y}`;
+        }
+
+        // Tính tên tab tuần theo đúng quy tắc file Google Sheets:
+        // Cùng tháng: LỊCH 07-13/12/2026 | Khác tháng: LỊCH 28/12-03/01/2027 | Khác năm: LỊCH 28/12/2026-03/01/2027
+        function buildWeekTabName(mondayIso) {
+            const [y1, m1, d1] = mondayIso.split('-');
+            const [y2, m2, d2] = addDays(mondayIso, 6).split('-');
+            if (y1 !== y2) return `LỊCH ${d1}/${m1}/${y1}-${d2}/${m2}/${y2}`;
+            if (m1 !== m2) return `LỊCH ${d1}/${m1}-${d2}/${m2}/${y2}`;
+            return `LỊCH ${d1}-${d2}/${m2}/${y2}`;
+        }
+
+        function getWeekdayName(isoDate, short = false) {
+            const d = new Date(isoDate + 'T00:00:00Z').getUTCDay();
+            const full = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+            const abbr = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+            return short ? abbr[d] : full[d];
+        }
+
+        function timeToMinutes(t) {
+            const [h, m] = String(t || '00:00').split(':').map(Number);
+            return (h || 0) * 60 + (m || 0);
+        }
+
+        function normalizeStr(s) {
+            return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/\s+/g, ' ').trim();
+        }
+
+        function cleanText(s) {
+            return String(s || '').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
+        }
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function shortCodeFromRoomName(name) {
+            const n = normalizeStr(name);
+            if (n.includes('hoi truong 1')) return 'HT1';
+            if (n.includes('hoi truong 2')) return 'HT2';
+            if (n.includes('phong hop a')) return 'PHA';
+            if (n.includes('phong hop b')) return 'PHB';
+            if (n.includes('tiep cong dan')) return 'PTCD';
+            const words = n.split(' ').filter(Boolean);
+            if (words.length <= 1) return String(name || '').trim().toUpperCase().slice(0, 6);
+            return words.map(w => (/^\d+$/.test(w) ? w : w[0])).join('').toUpperCase();
+        }
+
+        function titleCaseRoom(raw) {
+            const clean = cleanText(raw);
+            if (!clean) return '';
+            const n = normalizeStr(clean);
+            if (n === 'hoi truong 1') return 'Hội trường 1';
+            if (n === 'hoi truong 2') return 'Hội trường 2';
+            if (n === 'phong hop a') return 'Phòng họp A';
+            if (n === 'phong hop b') return 'Phòng họp B';
+            if (n === 'phong tiep cong dan') return 'Phòng tiếp công dân';
+            return clean;
+        }
+
+        // ==========================================
+        // 3. TRẠNG THÁI ỨNG DỤNG & CACHE THEO TUẦN
+        // ==========================================
+        const TODAY_ISO = getVietnamTodayIso();
+
+        const state = {
+            todayIso: TODAY_ISO,
+            selectedDate: TODAY_ISO,
+            viewMode: 'day',       // 'day' | 'week'
+            selectedRoom: 'ALL',
+            searchQuery: '',
+            loading: false,
+            errorMsg: '',
+            // Cache lưu theo mondayIso -> { events, rooms, updatedAt }
+            weekCache: new Map()
+        };
+
+        function getSheetId() {
+            const m = String(SHEET_URL || '').trim().match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+            return m ? m[1] : null;
+        }
+
+        // ==========================================
+        // 4. PARSE CSV CHUẨN RFC 4180 & ĐỌC GOOGLE SHEETS
+        // ==========================================
+        function parseCSV(text) {
+            const rows = [];
+            let row = [], field = '', inQuotes = false;
+            for (let i = 0; i < text.length; i++) {
+                const ch = text[i];
+                const next = text[i + 1];
+                if (inQuotes) {
+                    if (ch === '"' && next === '"') { field += '"'; i++; }
+                    else if (ch === '"') { inQuotes = false; }
+                    else { field += ch; }
+                } else {
+                    if (ch === '"') { inQuotes = true; }
+                    else if (ch === ',') { row.push(field); field = ''; }
+                    else if (ch === '\r' && next === '\n') { row.push(field); rows.push(row); row = []; field = ''; i++; }
+                    else if (ch === '\n' || ch === '\r') { row.push(field); rows.push(row); row = []; field = ''; }
+                    else { field += ch; }
+                }
+            }
+            if (field.length > 0 || row.length > 0) {
+                row.push(field);
+                rows.push(row);
+            }
+            return rows;
+        }
+
+        function parseDateVN(raw) {
+            const m = String(raw || '').match(/(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/);
+            if (!m) return '';
+            return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+        }
+
+        function parseTimeVN(raw) {
+            const m = String(raw || '').trim().match(/(\d{1,2})\s*[:hg]\s*(\d{1,2})/i);
+            if (!m) return '';
+            return `${m[1].padStart(2, '0')}:${m[2].padStart(2, '0')}`;
+        }
+
+        function parseWeeklySheetCsv(csvText, mondayIso) {
+            const rows = parseCSV(csvText);
+            const sundayIso = addDays(mondayIso, 6);
+            if (!rows || rows.length < 4) {
+                return { events: [], rooms: [...DEFAULT_STAFF_ROOMS], updatedAt: '' };
+            }
+
+            // Đọc thời gian cập nhật ở dòng 2 (nếu có)
+            let updatedAt = '';
+            const row2Text = (rows[1] || []).join(' ');
+            const updMatch = row2Text.match(/(\d{2}\/\d{2}\/\d{4}\s+\d{2}:\d{2}(?::\d{2})?)/);
+            if (updMatch) updatedAt = updMatch[1];
+
+            // Tìm hàng tiêu đề (thường là hàng 3: THỨ / NGÀY, KHUNG GIỜ, GIỜ, ..., NỘI DUNG SỬ DỤNG)
+            let headerIdx = -1;
+            for (let i = 0; i < Math.min(8, rows.length); i++) {
+                const normRow = rows[i].map(normalizeStr);
+                if (normRow.some(c => c.includes('thu / ngay') || c.includes('thu/ngay')) ||
+                    normRow.some(c => c.includes('noi dung su dung'))) {
+                    headerIdx = i;
+                    break;
+                }
+            }
+            if (headerIdx === -1) {
+                return { events: [], rooms: [...DEFAULT_STAFF_ROOMS], updatedAt };
+            }
+
+            const rawHeaders = rows[headerIdx];
+            const normHeaders = rawHeaders.map(normalizeStr);
+            const dateCol = normHeaders.findIndex(h => h.includes('ngay'));
+            const timeCol = normHeaders.findIndex(h => h === 'gio' || h.includes('gio'));
+            const contentCol = normHeaders.findIndex(h => h.includes('noi dung'));
+
+            // Tự động đọc danh sách phòng từ các cột giữa GIỜ và NỘI DUNG SỬ DỤNG
+            const rooms = [];
+            const codeSet = new Set();
+            if (timeCol >= 0 && contentCol > timeCol + 1) {
+                for (let c = timeCol + 1; c < contentCol; c++) {
+                    const hName = titleCaseRoom(rawHeaders[c]);
+                    if (!hName) continue;
+                    const code = shortCodeFromRoomName(hName);
+                    if (!codeSet.has(code)) {
+                        codeSet.add(code);
+                        rooms.push({ code, name: hName });
+                    }
+                }
+            }
+            const finalRooms = rooms.length ? rooms : [...DEFAULT_STAFF_ROOMS];
+
+            // Đọc dữ liệu sự kiện và lọc nghiêm ngặt trong phạm vi Thứ Hai -> Chủ Nhật của tuần đang chọn
+            const events = [];
+            let currentDate = '';
+
+            for (let i = headerIdx + 1; i < rows.length; i++) {
+                const r = rows[i];
+                const d = parseDateVN(r[dateCol]);
+                if (d) currentDate = d;
+
+                if (!currentDate || currentDate < mondayIso || currentDate > sundayIso) continue;
+
+                const t = parseTimeVN(r[timeCol]);
+                const rawContent = String(r[contentCol] || '').trim();
+                if (!t || !rawContent) continue;
+
+                const lines = rawContent.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+                lines.forEach((line, idx) => {
+                    if (/^(TRÙNG LỊCH|LƯU Ý CHỒNG GIỜ)/i.test(line)) return;
+
+                    let clean = line.replace(/^[-–•]\s*/, '').trim();
+                    let source = 'AGENCY';
+
+                    if (/^\[PDF\]/i.test(clean)) {
+                        source = 'PDF';
+                        clean = clean.replace(/^\[PDF\]\s*/i, '').trim();
+                    } else if (/^\[RIÊNG\]/i.test(clean)) {
+                        source = 'OWN';
+                        clean = clean.replace(/^\[RIÊNG\]\s*/i, '').trim();
+                    }
+
+                    // Tách mã phòng ở cuối dòng dạng "– HT1" hoặc "- PTCD"
+                    let room = '';
+                    const roomMatch = clean.match(/\s*[–-]\s*([A-Z0-9ĐĂÂÊÔƠƯ]{2,10})$/i);
+                    if (roomMatch) {
+                        room = roomMatch[1].toUpperCase();
+                        clean = clean.slice(0, roomMatch.index).trim();
+                    }
+
+                    events.push({
+                        id: `gs_${currentDate}_${t}_${room}_${idx}_${i}`,
+                        date: currentDate,
+                        time: t,
+                        room: room || 'PHÒNG',
+                        source,
+                        title: cleanText(clean)
+                    });
+                });
+            }
+
+            return { events, rooms: finalRooms, updatedAt };
+        }
+
+        function computeAlerts(rawEvents) {
+            const events = rawEvents.map(e => ({
+                ...e,
+                room: String(e.room || '').trim().toUpperCase(),
+                title: cleanText(e.title),
+                alertType: null, // 'CONFLICT' | 'NEAR'
+                alertText: ''
+            }));
+
+            for (let i = 0; i < events.length; i++) {
+                const a = events[i];
+                if (!a.room) continue;
+                const minA = timeToMinutes(a.time);
+
+                for (let j = i + 1; j < events.length; j++) {
+                    const b = events[j];
+                    if (!b.room || a.date !== b.date || a.room !== b.room) continue;
+
+                    const minB = timeToMinutes(b.time);
+                    const diff = Math.abs(minA - minB);
+
+                    if (diff === 0) {
+                        a.alertType = 'CONFLICT';
+                        a.alertText = `Trùng phòng ${a.room} lúc ${a.time}`;
+                        b.alertType = 'CONFLICT';
+                        b.alertText = `Trùng phòng ${b.room} lúc ${b.time}`;
+                    } else if (diff <= 60) {
+                        if (a.alertType !== 'CONFLICT') {
+                            a.alertType = 'NEAR';
+                            a.alertText = `Sát giờ tại ${a.room} (cách lịch ${b.time} ${diff} phút)`;
+                        }
+                        if (b.alertType !== 'CONFLICT') {
+                            b.alertType = 'NEAR';
+                            b.alertText = `Sát giờ tại ${b.room} (cách lịch ${a.time} ${diff} phút)`;
+                        }
+                    }
+                }
+            }
+
+            events.sort((a, b) => (a.date + ' ' + a.time + ' ' + a.room).localeCompare(b.date + ' ' + b.time + ' ' + b.room));
+            return events;
+        }
+
+        async function loadWeekData(mondayIso, forceRefresh = false) {
+            const sheetId = getSheetId();
+
+            // Chế độ xem thử (khi SHEET_URL chưa được dán link)
+            if (!sheetId) {
+                const sundayIso = addDays(mondayIso, 6);
+                const weekSample = SAMPLE_EVENTS.filter(e => e.date >= mondayIso && e.date <= sundayIso);
+                state.weekCache.set(mondayIso, {
+                    events: computeAlerts(weekSample),
+                    rooms: [...DEFAULT_STAFF_ROOMS],
+                    updatedAt: getCurrentTimeLabel()
+                });
+                state.loading = false;
+                state.errorMsg = '';
+                renderAll();
+                return;
+            }
+
+            // Dùng cache nếu tuần này đã tải rồi
+            if (!forceRefresh && state.weekCache.has(mondayIso)) {
+                state.loading = false;
+                state.errorMsg = '';
+                renderAll();
+                return;
+            }
+
+            state.loading = true;
+            state.errorMsg = '';
+            document.getElementById('refreshIcon').classList.add('animate-spin');
+            renderAll();
+
+            try {
+                const tabName = buildWeekTabName(mondayIso);
+                const endpoint = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(tabName)}&_t=${Date.now()}`;
+                const res = await fetch(endpoint);
+
+                if (!res.ok) {
+                    throw new Error(`Không thể tải dữ liệu từ Google Sheets (mã lỗi ${res.status}).`);
+                }
+
+                const csvText = await res.text();
+                if (csvText.trim().startsWith('<!DOCTYPE html') || csvText.includes('accounts.google.com')) {
+                    throw new Error('File Google Sheets chưa bật quyền chia sẻ công khai ("Bất kỳ ai có đường liên kết đều có thể xem").');
+                }
+
+                const parsed = parseWeeklySheetCsv(csvText, mondayIso);
+                state.weekCache.set(mondayIso, {
+                    events: computeAlerts(parsed.events),
+                    rooms: parsed.rooms,
+                    updatedAt: parsed.updatedAt || getCurrentTimeLabel()
+                });
+            } catch (err) {
+                state.errorMsg = err && err.message ? err.message : 'Không thể kết nối đến Google Sheets.';
+            } finally {
+                state.loading = false;
+                document.getElementById('refreshIcon').classList.remove('animate-spin');
+                renderAll();
+            }
+        }
+
+        // ==========================================
+        // 5. RENDER GIAO DIỆN
+        // ==========================================
+        function getCurrentWeekEntry() {
+            const mondayIso = getMonday(state.selectedDate);
+            return state.weekCache.get(mondayIso) || {
+                events: [],
+                rooms: [...DEFAULT_STAFF_ROOMS],
+                updatedAt: ''
+            };
+        }
+
+        function getRoomFullName(code, rooms) {
+            const upper = String(code || '').trim().toUpperCase();
+            const found = (rooms || DEFAULT_STAFF_ROOMS).find(r => r.code === upper);
+            return found ? found.name : (upper || 'Phòng họp');
+        }
+
+        function getFilteredEvents(events, rooms) {
+            const q = normalizeStr(state.searchQuery);
+            return events.filter(e => {
+                if (state.selectedRoom !== 'ALL' && e.room !== state.selectedRoom) return false;
+                if (q) {
+                    const hay = normalizeStr(`${e.title} ${e.room} ${getRoomFullName(e.room, rooms)}`);
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+        }
+
+        function renderWeekStrip(filteredEvents) {
+            const monday = getMonday(state.selectedDate);
+            const sunday = addDays(monday, 6);
+            document.getElementById('weekRangeLabel').textContent = `Tuần ${formatDDMM(monday)} - ${formatDDMMYYYY(sunday)}`;
+            document.getElementById('selectedDateFullLabel').textContent = `${getWeekdayName(state.selectedDate)}, ${formatDDMMYYYY(state.selectedDate)}`;
+
+            const strip = document.getElementById('weekDaysStrip');
+            strip.innerHTML = '';
+
+            for (let i = 0; i < 7; i++) {
+                const d = addDays(monday, i);
+                const isSelected = d === state.selectedDate;
+                const isToday = d === state.todayIso;
+                const dayEvs = filteredEvents.filter(e => e.date === d);
+
+                // Chấm màu chỉ báo cập nhật theo bộ lọc hiện tại
+                const dots = [];
+                if (dayEvs.some(e => e.alertType === 'CONFLICT')) dots.push('bg-red-500');
+                else if (dayEvs.some(e => e.alertType === 'NEAR')) dots.push('bg-amber-500');
+                if (dayEvs.some(e => e.source === 'AGENCY' || e.source === 'PDF')) dots.push('bg-blue-500');
+                if (dayEvs.some(e => e.source === 'OWN')) dots.push('bg-emerald-500');
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `flex flex-col items-center justify-center py-2.5 px-1 rounded-xl border transition cursor-pointer ${
+                    isSelected
+                        ? 'bg-slate-900 text-white border-slate-900 shadow-soft'
+                        : 'bg-white text-slate-700 border-slate-100 hover:border-slate-300 hover:bg-slate-50'
+                }`;
+                btn.innerHTML = `
+                    <span class="text-[11px] font-medium ${isSelected ? 'text-slate-300' : 'text-slate-400'}">${getWeekdayName(d, true)}</span>
+                    <span class="text-sm sm:text-base font-bold mt-0.5 ${isToday && !isSelected ? 'text-blue-600' : ''}">${d.slice(8, 10)}</span>
+                    <div class="flex items-center gap-1 mt-1.5 h-1.5">
+                        ${dots.slice(0, 3).map(c => `<span class="w-1.5 h-1.5 rounded-full ${isSelected && c === 'bg-blue-500' ? 'bg-blue-300' : c}"></span>`).join('')}
+                    </div>
+                `;
+                btn.addEventListener('click', () => {
+                    state.selectedDate = d;
+                    renderAll();
+                });
+                strip.appendChild(btn);
+            }
+        }
+
+        function renderRoomFilterPills(events, rooms) {
+            const roomList = rooms.map(r => ({ code: r.code, label: `${r.name} (${r.code})` }));
+            const knownCodes = new Set(rooms.map(r => r.code));
+
+            events.forEach(ev => {
+                if (ev.room && !knownCodes.has(ev.room)) {
+                    knownCodes.add(ev.room);
+                    roomList.push({ code: ev.room, label: ev.room });
+                }
+            });
+
+            if (state.selectedRoom !== 'ALL' && !knownCodes.has(state.selectedRoom)) {
+                state.selectedRoom = 'ALL';
+            }
+
+            const pills = [{ code: 'ALL', label: 'Tất cả phòng' }, ...roomList];
+            const container = document.getElementById('roomFilterPills');
+            container.innerHTML = '';
+
+            pills.forEach(p => {
+                const active = state.selectedRoom === p.code;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `px-3 py-1.5 rounded-full text-xs font-medium transition cursor-pointer border ${
+                    active
+                        ? 'bg-slate-900 text-white border-slate-900 shadow-soft'
+                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:text-slate-900'
+                }`;
+                btn.textContent = p.label;
+                btn.addEventListener('click', () => {
+                    state.selectedRoom = p.code;
+                    renderAll();
+                });
+                container.appendChild(btn);
+            });
+        }
+
+        function createEventCard(ev, rooms) {
+            const style = SOURCE_STYLES[ev.source] || SOURCE_STYLES.AGENCY;
+
+            let cardBorder = 'border-slate-200/80 hover:border-slate-300';
+            let cardBg = 'bg-white';
+            let roomBadgeClass = style.roomBg;
+
+            if (ev.alertType === 'CONFLICT') {
+                cardBorder = 'border-red-200 hover:border-red-300';
+                cardBg = 'bg-red-50/40';
+                roomBadgeClass = 'bg-red-600 text-white';
+            } else if (ev.alertType === 'NEAR') {
+                cardBorder = 'border-amber-200 hover:border-amber-300';
+                cardBg = 'bg-amber-50/40';
+                roomBadgeClass = 'bg-amber-600 text-white';
+            }
+
+            const card = document.createElement('article');
+            card.className = `p-4 rounded-2xl border ${cardBorder} ${cardBg} shadow-soft transition cursor-pointer`;
+
+            const subSourceBadge = (ev.source === 'PDF' || ev.source === 'OWN')
+                ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-medium ${style.badgeBg} ${style.badgeText} border ${style.border}">${style.label}</span>`
+                : '';
+
+            card.innerHTML = `
+                <div class="flex items-center flex-wrap gap-2">
+                    <span class="text-sm font-bold text-slate-900 tabular-nums">${escapeHtml(ev.time)}</span>
+                    <span class="px-2.5 py-0.5 rounded-md text-[11px] font-bold tracking-wide ${roomBadgeClass}">
+                        ${escapeHtml(getRoomFullName(ev.room, rooms))} (${escapeHtml(ev.room)})
+                    </span>
+                    ${subSourceBadge}
+                    ${ev.alertType === 'CONFLICT' ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-red-100 text-red-700 border border-red-200">Trùng phòng</span>` : ''}
+                    ${ev.alertType === 'NEAR' ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 border border-amber-200">Sát giờ</span>` : ''}
+                </div>
+                <p class="text-sm text-slate-700 mt-2 leading-relaxed">
+                    ${escapeHtml(ev.title)}
+                </p>
+                ${ev.alertText ? `<p class="text-[11px] mt-1.5 font-medium ${ev.alertType === 'CONFLICT' ? 'text-red-600' : 'text-amber-700'}">⚠ ${escapeHtml(ev.alertText)}</p>` : ''}
+            `;
+
+            card.addEventListener('click', () => openDetailModal(ev, rooms));
+            return card;
+        }
+
+        function renderDayTimeline(filteredEvents, rooms) {
+            const container = document.getElementById('dayTimelineContainer');
+            const dayEvents = filteredEvents.filter(e => e.date === state.selectedDate);
+
+            if (!dayEvents.length) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl border border-slate-200/80 p-10 text-center shadow-soft">
+                        <div class="w-11 h-11 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                            </svg>
+                        </div>
+                        <p class="text-sm font-semibold text-slate-700">Không có lịch sử dụng phòng trong ngày này</p>
+                        <p class="text-xs text-slate-400 mt-1">Thử chọn ngày khác hoặc chuyển về "Tất cả phòng".</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const morning = dayEvents.filter(e => e.time < '12:00');
+            const afternoon = dayEvents.filter(e => e.time >= '12:00');
+
+            container.innerHTML = '';
+            const renderGroup = (title, icon, items) => {
+                if (!items.length) return;
+                const sec = document.createElement('div');
+                sec.className = 'space-y-2.5';
+                sec.innerHTML = `
+                    <div class="flex items-center gap-2 px-1">
+                        <span class="text-xs font-bold tracking-wider uppercase text-slate-400">${icon} ${title}</span>
+                        <span class="text-[11px] font-medium text-slate-400">(${items.length})</span>
+                        <div class="flex-1 h-px bg-slate-200/70"></div>
+                    </div>
+                `;
+                const list = document.createElement('div');
+                list.className = 'space-y-2.5';
+                items.forEach(ev => list.appendChild(createEventCard(ev, rooms)));
+                sec.appendChild(list);
+                container.appendChild(sec);
+            };
+
+            renderGroup('BUỔI SÁNG', '☀️', morning);
+            renderGroup('BUỔI CHIỀU', '🌤️', afternoon);
+        }
+
+        function renderWeekOverview(filteredEvents, rooms) {
+            const monday = getMonday(state.selectedDate);
+            const grid = document.getElementById('weekGrid');
+            grid.innerHTML = '';
+
+            for (let i = 0; i < 7; i++) {
+                const d = addDays(monday, i);
+                const isToday = d === state.todayIso;
+                const dayEvs = filteredEvents.filter(e => e.date === d);
+
+                const col = document.createElement('div');
+                col.className = `flex flex-col rounded-xl border p-2.5 min-h-[260px] ${
+                    isToday ? 'bg-blue-50/30 border-blue-200' : 'bg-slate-50/60 border-slate-200/70'
+                }`;
+
+                col.innerHTML = `
+                    <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-200/70">
+                        <span class="text-xs font-bold ${isToday ? 'text-blue-700' : 'text-slate-700'}">${getWeekdayName(d, true)}</span>
+                        <span class="text-[11px] font-medium ${isToday ? 'text-blue-600' : 'text-slate-400'}">${formatDDMM(d)}</span>
+                    </div>
+                `;
+
+                const list = document.createElement('div');
+                list.className = 'space-y-2 flex-1';
+
+                if (!dayEvs.length) {
+                    list.innerHTML = `<p class="text-[11px] text-slate-400 text-center py-8">Trống lịch</p>`;
+                } else {
+                    dayEvs.forEach(ev => {
+                        const st = SOURCE_STYLES[ev.source] || SOURCE_STYLES.AGENCY;
+                        let bgClass = `${st.badgeBg} ${st.border}`;
+                        let badgeClass = st.roomBg;
+                        if (ev.alertType === 'CONFLICT') {
+                            bgClass = 'bg-red-50 border-red-200';
+                            badgeClass = 'bg-red-600 text-white';
+                        } else if (ev.alertType === 'NEAR') {
+                            bgClass = 'bg-amber-50 border-amber-200';
+                            badgeClass = 'bg-amber-600 text-white';
+                        }
+
+                        const item = document.createElement('div');
+                        item.className = `p-2 rounded-lg border ${bgClass} cursor-pointer hover:shadow-soft transition`;
+                        item.innerHTML = `
+                            <div class="flex items-center justify-between gap-1">
+                                <span class="text-[11px] font-bold text-slate-800 tabular-nums">${escapeHtml(ev.time)}</span>
+                                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${badgeClass}">${escapeHtml(ev.room)}</span>
+                            </div>
+                            <p class="text-[11px] text-slate-700 mt-1 line-clamp-2 leading-snug">
+                                ${escapeHtml(ev.title)}
+                            </p>
+                        `;
+                        item.addEventListener('click', () => openDetailModal(ev, rooms));
+                        list.appendChild(item);
+                    });
+                }
+
+                col.appendChild(list);
+                grid.appendChild(col);
+            }
+        }
+
+        function renderAll() {
+            const entry = getCurrentWeekEntry();
+            const filteredEvents = getFilteredEvents(entry.events, entry.rooms);
+
+            document.getElementById('lastUpdatedText').textContent = state.loading
+                ? 'Đang đồng bộ dữ liệu...'
+                : (entry.updatedAt ? `Cập nhật: ${entry.updatedAt}` : 'Sẵn sàng tra cứu');
+
+            renderRoomFilterPills(entry.events, entry.rooms);
+            renderWeekStrip(filteredEvents);
+
+            const statusCont = document.getElementById('statusContainer');
+            const dayCont = document.getElementById('dayViewContainer');
+            const weekCont = document.getElementById('weekViewContainer');
+            const viewDayBtn = document.getElementById('viewDayBtn');
+            const viewWeekBtn = document.getElementById('viewWeekBtn');
+
+            if (state.viewMode === 'day') {
+                viewDayBtn.className = 'px-3 py-1 text-xs sm:text-sm font-medium rounded-lg transition cursor-pointer bg-white text-slate-900 shadow-soft';
+                viewWeekBtn.className = 'px-3 py-1 text-xs sm:text-sm font-medium rounded-lg transition cursor-pointer text-slate-600 hover:text-slate-900';
+            } else {
+                viewWeekBtn.className = 'px-3 py-1 text-xs sm:text-sm font-medium rounded-lg transition cursor-pointer bg-white text-slate-900 shadow-soft';
+                viewDayBtn.className = 'px-3 py-1 text-xs sm:text-sm font-medium rounded-lg transition cursor-pointer text-slate-600 hover:text-slate-900';
+            }
+
+            if (state.loading) {
+                dayCont.classList.add('hidden');
+                weekCont.classList.add('hidden');
+                statusCont.classList.remove('hidden');
+                statusCont.innerHTML = `
+                    <div class="bg-white rounded-2xl border border-slate-200/80 p-12 text-center shadow-soft">
+                        <div class="w-8 h-8 border-2 border-slate-200 border-t-slate-900 rounded-full animate-spin mx-auto mb-3"></div>
+                        <p class="text-sm font-medium text-slate-600">Đang tải lịch từ Google Sheets...</p>
+                    </div>
+                `;
+                return;
+            }
+
+            if (state.errorMsg) {
+                dayCont.classList.add('hidden');
+                weekCont.classList.add('hidden');
+                statusCont.classList.remove('hidden');
+                statusCont.innerHTML = `
+                    <div class="bg-red-50/60 rounded-2xl border border-red-200 p-6 text-center shadow-soft space-y-2">
+                        <p class="text-sm font-semibold text-red-700">Không thể tải dữ liệu lịch</p>
+                        <p class="text-xs text-red-600 max-w-lg mx-auto leading-relaxed">${escapeHtml(state.errorMsg)}</p>
+                        <button id="btnRetryLoad" type="button" class="mt-2 px-4 py-1.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-xl transition cursor-pointer">
+                            Thử tải lại
+                        </button>
+                    </div>
+                `;
+                document.getElementById('btnRetryLoad').addEventListener('click', () => {
+                    loadWeekData(getMonday(state.selectedDate), true);
+                });
+                return;
+            }
+
+            statusCont.classList.add('hidden');
+            if (state.viewMode === 'day') {
+                dayCont.classList.remove('hidden');
+                weekCont.classList.add('hidden');
+                renderDayTimeline(filteredEvents, entry.rooms);
+            } else {
+                dayCont.classList.add('hidden');
+                weekCont.classList.remove('hidden');
+                renderWeekOverview(filteredEvents, entry.rooms);
+            }
+        }
+
+        // ==========================================
+        // 6. MODAL CHI TIẾT (CHỈ ĐỌC)
+        // ==========================================
+        function openDetailModal(ev, rooms) {
+            const modal = document.getElementById('detailModal');
+            const st = SOURCE_STYLES[ev.source] || SOURCE_STYLES.AGENCY;
+            let badgeClass = st.roomBg;
+            if (ev.alertType === 'CONFLICT') badgeClass = 'bg-red-600 text-white';
+            else if (ev.alertType === 'NEAR') badgeClass = 'bg-amber-600 text-white';
+
+            document.getElementById('detailBadges').innerHTML = `
+                <span class="px-2.5 py-0.5 rounded-md text-[11px] font-bold ${badgeClass}">${escapeHtml(ev.room)}</span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-medium ${st.badgeBg} ${st.badgeText} border ${st.border}">${st.label}</span>
+            `;
+            document.getElementById('detailTitle').textContent = ev.title;
+            document.getElementById('detailTime').textContent = `${ev.time} — ${getWeekdayName(ev.date)}, ${formatDDMMYYYY(ev.date)}`;
+            document.getElementById('detailRoom').textContent = `${getRoomFullName(ev.room, rooms)} (${ev.room})`;
+            document.getElementById('detailSource').textContent = st.label;
+
+            const alertBox = document.getElementById('detailAlertBox');
+            if (ev.alertType) {
+                alertBox.classList.remove('hidden');
+                alertBox.className = `mt-3 rounded-xl p-2.5 text-xs font-medium ${
+                    ev.alertType === 'CONFLICT' ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-amber-50 text-amber-800 border border-amber-200'
+                }`;
+                alertBox.textContent = `⚠ ${ev.alertText}`;
+            } else {
+                alertBox.classList.add('hidden');
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeDetailModal() {
+            const modal = document.getElementById('detailModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // ==========================================
+        // 7. GẮN SỰ KIỆN & KHỞI CHẠY
+        // ==========================================
+        document.getElementById('btnToday').addEventListener('click', () => {
+            state.selectedDate = state.todayIso;
+            loadWeekData(getMonday(state.selectedDate), false);
+        });
+
+        document.getElementById('btnPrevWeek').addEventListener('click', () => {
+            state.selectedDate = addDays(state.selectedDate, -7);
+            loadWeekData(getMonday(state.selectedDate), false);
+        });
+
+        document.getElementById('btnNextWeek').addEventListener('click', () => {
+            state.selectedDate = addDays(state.selectedDate, 7);
+            loadWeekData(getMonday(state.selectedDate), false);
+        });
+
+        document.getElementById('viewDayBtn').addEventListener('click', () => {
+            state.viewMode = 'day';
+            renderAll();
+        });
+
+        document.getElementById('viewWeekBtn').addEventListener('click', () => {
+            state.viewMode = 'week';
+            renderAll();
+        });
+
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            state.searchQuery = e.target.value;
+            renderAll();
+        });
+
+        document.getElementById('btnRefresh').addEventListener('click', () => {
+            state.weekCache.clear();
+            loadWeekData(getMonday(state.selectedDate), true);
+        });
+
+        document.getElementById('closeDetailModalIcon').addEventListener('click', closeDetailModal);
+        document.getElementById('closeDetailModalBtn').addEventListener('click', closeDetailModal);
+        document.getElementById('detailModal').addEventListener('click', (e) => {
+            if (e.target.id === 'detailModal') closeDetailModal();
+        });
+
+        // Khởi chạy lần đầu với tuần chứa ngày hôm nay (giờ Việt Nam)
+        loadWeekData(getMonday(state.selectedDate), false);
+    </script>
+</body>
+</html>
