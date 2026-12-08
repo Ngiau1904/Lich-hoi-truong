@@ -492,7 +492,8 @@
             const rawHeaders = rows[headerIdx];
             const normHeaders = rawHeaders.map(normalizeStr);
             const dateCol = normHeaders.findIndex(h => h.includes('ngay'));
-            const timeCol = normHeaders.findIndex(h => h === 'gio' || h.includes('gio'));
+            let timeCol = normHeaders.findIndex(h => h === 'gio');
+            if (timeCol === -1) timeCol = normHeaders.findIndex(h => h.includes('gio') && !h.includes('khung'));
             const contentCol = normHeaders.findIndex(h => h.includes('noi dung'));
 
             // Tự động đọc danh sách phòng từ các cột giữa GIỜ và NỘI DUNG SỬ DỤNG
