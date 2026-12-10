@@ -82,10 +82,10 @@
                 </button>
 
                 <div class="inline-flex p-0.5 bg-slate-100 rounded-xl border border-slate-200/70">
-                    <button id="viewDayBtn" type="button" class="px-3 py-1 text-xs sm:text-sm font-medium rounded-lg transition cursor-pointer bg-white text-slate-900 shadow-soft">
+                    <button id="viewDayBtn" type="button" class="px-3 py-1 text-xs sm:text-sm font-medium rounded-lg transition cursor-pointer text-slate-600 hover:text-slate-900">
                         Theo ngày
                     </button>
-                    <button id="viewWeekBtn" type="button" class="px-3 py-1 text-xs sm:text-sm font-medium rounded-lg transition cursor-pointer text-slate-600 hover:text-slate-900">
+                    <button id="viewWeekBtn" type="button" class="px-3 py-1 text-xs sm:text-sm font-medium rounded-lg transition cursor-pointer bg-white text-slate-900 shadow-soft">
                         Tổng quan tuần
                     </button>
                 </div>
@@ -152,14 +152,14 @@
         <section id="statusContainer" class="hidden"></section>
 
         <!-- CHẾ ĐỘ XEM 1: THEO NGÀY -->
-        <section id="dayViewContainer" class="space-y-5">
+        <section id="dayViewContainer" class="hidden space-y-5">
             <div id="dayTimelineContainer" class="space-y-5">
                 <!-- Render bằng JS -->
             </div>
         </section>
 
         <!-- CHẾ ĐỘ XEM 2: TỔNG QUAN TUẦN -->
-        <section id="weekViewContainer" class="hidden space-y-4">
+        <section id="weekViewContainer" class="space-y-4">
             <div class="bg-white rounded-2xl border border-slate-200/80 shadow-soft p-4">
                 <div class="mb-4">
                     <h2 class="text-sm font-bold text-slate-900">Lưới lịch cả tuần</h2>
@@ -229,12 +229,6 @@
         // =========================================================================
         // CẤU HÌNH KẾT NỐI GOOGLE SHEETS TRỰC TIẾP (KHÔNG CẦN APPS SCRIPT)
         // =========================================================================
-        // Hướng dẫn trước khi đẩy tệp index.html này lên GitHub Pages:
-        // 1. Mở file Google Sheets "Lịch sử dụng Hội trường & Phòng họp Tuần"
-        //    -> Bấm nút "Chia sẻ" -> Chọn "Bất kỳ ai có đường liên kết" -> "Người xem".
-        // 2. Dán nguyên đường link file đó vào giữa hai dấu nháy đơn bên dưới:
-        //    Ví dụ: const SHEET_URL = 'https://docs.google.com/spreadsheets/d/1MdJ-t3.../edit';
-        // 3. Nếu để trống (''), trang web sẽ hiển thị bộ dữ liệu mẫu để xem thử.
         const SHEET_URL = 'https://docs.google.com/spreadsheets/d/1MdJ-t3-0FlNgG55jg6rUWaXC_5SEsKkH3gs2bY-8ep4/edit?usp=sharing';
 
         // ==========================================
@@ -254,31 +248,21 @@
             OWN:    { label: 'Đăng ký riêng', badgeBg: 'bg-emerald-50', badgeText: 'text-emerald-700', border: 'border-emerald-200/80', roomBg: 'bg-emerald-600 text-white' }
         };
 
-        // Dữ liệu minh họa thực tế tuần 07/12/2026 - 13/12/2026 (dùng khi SHEET_URL đang trống)
         const SAMPLE_EVENTS = [
-            // Thứ Hai 07/12/2026
             { id: 's1', date: '2026-12-07', time: '08:00', room: 'PHA',  source: 'AGENCY', title: 'Họp Thường trực UBND xã đầu tuần' },
             { id: 's2', date: '2026-12-07', time: '14:00', room: 'PTCD', source: 'AGENCY', title: 'Tiếp công dân định kỳ tháng 12' },
             { id: 's3', date: '2026-12-07', time: '14:00', room: 'PHB',  source: 'AGENCY', title: 'Nghe Phòng Kinh tế báo cáo công tác quản lý nhà nước về đất đai, xây dựng năm 2026' },
-
-            // Thứ Ba 08/12/2026
             { id: 's4', date: '2026-12-08', time: '09:00', room: 'PHA',  source: 'AGENCY', title: 'Kiểm tra tiến độ chuẩn bị các nội dung trình HĐND xã kỳ họp cuối năm 2026' },
             { id: 's5', date: '2026-12-08', time: '09:30', room: 'HT1',  source: 'OWN',    title: 'Về việc tham dự buổi Họp trao đổi về việc tổ chức kiểm tra Học kỳ 1 theo đề kiểm tra chung của Sở GD&ĐT năm học 2026 - 2027' },
             { id: 's6', date: '2026-12-08', time: '14:00', room: 'HT2',  source: 'PDF',    title: 'Thông qua dự thảo Kế hoạch tổ chức Hội Xuân 2027; nghe báo cáo về dự trù kinh phí chăm lo Tết' },
             { id: 's7', date: '2026-12-08', time: '14:00', room: 'PHB',  source: 'AGENCY', title: 'Nghe báo cáo, đề xuất giải quyết đơn lĩnh vực phụ trách' },
-
-            // Thứ Tư 09/12/2026 (Cụm 3 lịch sát giờ tại PTCD: 08:00, 09:00, 10:00)
             { id: 's8',  date: '2026-12-09', time: '07:30', room: 'HT2',  source: 'OWN',    title: 'Về thông tin truyền thông về đảm bảo an toàn thực phẩm của Sở An toàn thực phẩm năm 2026' },
             { id: 's9',  date: '2026-12-09', time: '08:00', room: 'HT1',  source: 'PDF',    title: 'Đ/c Phạm Văn Lũy: Dự Hội nghị hướng dẫn vận hành hệ thống giám sát ma túy của Thành phố' },
             { id: 's10', date: '2026-12-09', time: '08:00', room: 'PTCD', source: 'AGENCY', title: 'Đối thoại giải quyết khiếu nại của bà Trương Thị Kim Thu, hộ dân bị ảnh hưởng dự án cầu đường Bình Tiên' },
             { id: 's11', date: '2026-12-09', time: '09:00', room: 'PTCD', source: 'AGENCY', title: 'Hòa giải tranh chấp đất đai của bà Huỳnh Thị Mỹ Dung với ông Nguyễn Hồng Sơn, ấp 1' },
             { id: 's12', date: '2026-12-09', time: '10:00', room: 'PTCD', source: 'AGENCY', title: 'Hòa giải tranh chấp đất đai của ông Chiêu Văn Chum với ông Phan Văn Có, ấp 4' },
-
-            // Thứ Năm 10/12/2026
             { id: 's13', date: '2026-12-10', time: '08:00', room: 'PHB',  source: 'OWN',    title: 'Họp giao ban Văn phòng HĐND và UBND' },
             { id: 's14', date: '2026-12-10', time: '14:00', room: 'HT2',  source: 'PDF',    title: 'Đ/c Phạm Văn Lũy: Dự Hội nghị ra nghị quyết lãnh đạo thực hiện nhiệm vụ quân sự - quốc phòng năm 2027' },
-
-            // Thứ Sáu 11/12/2026
             { id: 's15', date: '2026-12-11', time: '07:30', room: 'HT2',  source: 'OWN',    title: 'Về thông tin truyền thông về đảm bảo an toàn thực phẩm của Sở An toàn thực phẩm năm 2026' },
             { id: 's16', date: '2026-12-11', time: '08:00', room: 'HT1',  source: 'AGENCY', title: 'Dự Hội nghị tổng kết nhiệm vụ Quân sự quốc phòng năm 2026 và phương hướng năm 2027' }
         ];
@@ -342,8 +326,6 @@
             return `${d}/${m}/${y}`;
         }
 
-        // Tính tên tab tuần theo đúng quy tắc file Google Sheets:
-        // Cùng tháng: LỊCH 07-13/12/2026 | Khác tháng: LỊCH 28/12-03/01/2027 | Khác năm: LỊCH 28/12/2026-03/01/2027
         function buildWeekTabName(mondayIso) {
             const [y1, m1, d1] = mondayIso.split('-');
             const [y2, m2, d2] = addDays(mondayIso, 6).split('-');
@@ -408,12 +390,11 @@
         const state = {
             todayIso: TODAY_ISO,
             selectedDate: TODAY_ISO,
-            viewMode: 'day',       // 'day' | 'week'
+            viewMode: 'week',      // Mặc định: Tổng quan tuần ('day' | 'week')
             selectedRoom: 'ALL',
             searchQuery: '',
             loading: false,
             errorMsg: '',
-            // Cache lưu theo mondayIso -> { events, rooms, updatedAt }
             weekCache: new Map()
         };
 
@@ -469,13 +450,11 @@
                 return { events: [], rooms: [...DEFAULT_STAFF_ROOMS], updatedAt: '' };
             }
 
-            // Đọc thời gian cập nhật ở dòng 2 (nếu có)
             let updatedAt = '';
             const row2Text = (rows[1] || []).join(' ');
             const updMatch = row2Text.match(/(\d{2}\/\d{2}\/\d{4}\s+\d{2}:\d{2}(?::\d{2})?)/);
             if (updMatch) updatedAt = updMatch[1];
 
-            // Tìm hàng tiêu đề (thường là hàng 3: THỨ / NGÀY, KHUNG GIỜ, GIỜ, ..., NỘI DUNG SỬ DỤNG)
             let headerIdx = -1;
             for (let i = 0; i < Math.min(8, rows.length); i++) {
                 const normRow = rows[i].map(normalizeStr);
@@ -496,7 +475,6 @@
             if (timeCol === -1) timeCol = normHeaders.findIndex(h => h.includes('gio') && !h.includes('khung'));
             const contentCol = normHeaders.findIndex(h => h.includes('noi dung'));
 
-            // Tự động đọc danh sách phòng từ các cột giữa GIỜ và NỘI DUNG SỬ DỤNG
             const rooms = [];
             const codeSet = new Set();
             if (timeCol >= 0 && contentCol > timeCol + 1) {
@@ -512,7 +490,6 @@
             }
             const finalRooms = rooms.length ? rooms : [...DEFAULT_STAFF_ROOMS];
 
-            // Đọc dữ liệu sự kiện và lọc nghiêm ngặt trong phạm vi Thứ Hai -> Chủ Nhật của tuần đang chọn
             const events = [];
             let currentDate = '';
 
@@ -542,7 +519,6 @@
                         clean = clean.replace(/^\[RIÊNG\]\s*/i, '').trim();
                     }
 
-                    // Tách mã phòng ở cuối dòng dạng "– HT1" hoặc "- PTCD"
                     let room = '';
                     const roomMatch = clean.match(/\s*[–-]\s*([A-Z0-9ĐĂÂÊÔƠƯ]{2,10})$/i);
                     if (roomMatch) {
@@ -569,7 +545,7 @@
                 ...e,
                 room: String(e.room || '').trim().toUpperCase(),
                 title: cleanText(e.title),
-                alertType: null, // 'CONFLICT' | 'NEAR'
+                alertType: null,
                 alertText: ''
             }));
 
@@ -610,7 +586,6 @@
         async function loadWeekData(mondayIso, forceRefresh = false) {
             const sheetId = getSheetId();
 
-            // Chế độ xem thử (khi SHEET_URL chưa được dán link)
             if (!sheetId) {
                 const sundayIso = addDays(mondayIso, 6);
                 const weekSample = SAMPLE_EVENTS.filter(e => e.date >= mondayIso && e.date <= sundayIso);
@@ -625,7 +600,6 @@
                 return;
             }
 
-            // Dùng cache nếu tuần này đã tải rồi
             if (!forceRefresh && state.weekCache.has(mondayIso)) {
                 state.loading = false;
                 state.errorMsg = '';
@@ -712,7 +686,6 @@
                 const isToday = d === state.todayIso;
                 const dayEvs = filteredEvents.filter(e => e.date === d);
 
-                // Chấm màu chỉ báo cập nhật theo bộ lọc hiện tại
                 const dots = [];
                 if (dayEvs.some(e => e.alertType === 'CONFLICT')) dots.push('bg-red-500');
                 else if (dayEvs.some(e => e.alertType === 'NEAR')) dots.push('bg-amber-500');
